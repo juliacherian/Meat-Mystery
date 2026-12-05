@@ -1,0 +1,138 @@
+---
+title: "Example 2"
+author: "Hugo Harrison"
+date: "MSc Bioinformatics - Sept 2026"
+---
+
+
+```{r setup, include=FALSE, warnings=FALSE, message=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message=FALSE, warning=FALSE,cache.lazy = FALSE)
+```
+
+# Preparations
+
+Load the necessary libraries
+
+```{r libraries}
+library(readxl)       #for loading excel spreadsheets
+library(glmmTMB)      #for glmmTMB
+library(DHARMa)       #for residual diagnostics
+library(MuMIn)        #for model diagnostics
+library(effects)      #for partial effects plots
+library(ggeffects)    #for partial effects plots
+library(emmeans)      #for estimating marginal means
+library(modelr)       #for auxillary modelling functions
+library(patchwork)    #for multiple plots
+library(tidyverse)    #for data wrangling
+```
+
+# Scenario
+
+Here is a modified example from Day and Quinn (1989) where they described an experiment that examined how rock surface type affected the recruitment of barnacles to a rocky shore. The experiment had a single factor, surface type, with 4 treatments or levels: algal species 1 (ALG1), algal species 2 (ALG2), naturally bare surfaces (NB) and artificially scraped bare surfaces (S). There were 5 replicate plots for each surface type and the response (dependent) variable was the number of newly recruited barnacles on each plot after 4 weeks.
+
+
+Format of day.xlsx data files
+
+TREAT   BARNACLE
+------- ----------
+ALG1    27
+..      ..
+ALG2    24
+..      ..
+NB      9
+..      ..
+S       12
+..      ..
+
+-------------- ----------------------------------------------------------------------------------------------------------------------------------------------
+**TREAT**      Categorical listing of surface types. ALG1 = algal species 1, ALG2 = algal species 2, NB = naturally bare surface, S = scraped bare surface.
+**BARNACLE**   The number of newly recruited barnacles on each plot after 4 weeks.
+-------------- ----------------------------------------------------------------------------------------------------------------------------------------------
+
+# Read in the data
+
+As we are going to treat Treatment as a categorical predictor, we will specifically declare it as such straight after importing the data.
+
+```{r readData}
+day = read_excel("/Users/juliacherian/Documents/learning/learning-r/day.xlsx")
+glimpse(day)
+day <- day %>% mutate(TREAT = factor(TREAT))
+```
+
+
+# Exploratory data analysis
+
+Model formula:
+$$
+y_i \sim{} \mathcal{Pois}(\lambda_i)\\
+\mu_i = \boldsymbol{\beta} \bf{X_i}
+$$
+
+where $\boldsymbol{\beta}$ is a vector of effects parameters and $\bf{X}$ is a model matrix representing the intercept and treatment contrasts for the effects of Treatment on barnacle recruitment.
+
+# Exploratory data analysis
+```{r}
+ggplot(data = day, aes(y = BARNACLE, x = TREAT)) + geom_boxplot()
+```
+
+
+# Fit the model
+```{r}
+day.lm.gaussian <- glmmTMB(BARNACLE ~ TREAT, data = day, family = gaussian(link = "identity"))
+day.lm.poisson <- glmmTMB(BARNACLE ~ TREAT, data = day, family = poisson(link = "log"))
+```
+
+# Model validation
+```{r}
+day.lm.gaussian %>% simulateResiduals() %>% plot()
+```
+```{r}
+day.lm.poisson %>% simulateResiduals() %>% plot()
+```
+
+# Partial plots
+```{r}
+day.lm.poisson %>% ggpredict() %>% plot()
+```
+
+
+# Model investigation / hypothesis testing
+```{r}
+day.lm.poisson %>% summary()
+```
+
+# Predictions 
+
+```{r}
+day.lm.poisson %>% emmeans(~TREAT, type = "response")
+```
+## Pairwise contrasts
+```{r}
+day.lm.poisson %>% emmeans(pairwise ~TREAT, type = "response")
+```
+
+
+## Planned contrasts
+
+
+
+# Summary figures
+
+
+
+# References
+
+Day, R.W. and Quinn, G.P. (1989), Comparisons of Treatments After an Analysis of Variance in Ecology. Ecological Monographs, 59: 433-463. https://doi.org/10.2307/1943075
+```{r references}
+pkgs <- c("readxl", "glmmTMB", "DHARMa", "MuMIn", "effects", 
+          "ggeffects", "emmeans", "modelr", "patchwork", "tidyverse")
+
+# Print citations
+for (p in pkgs) {
+  cat("\n----------\n")
+  print(citation(package = p), bibtex = F)
+}
+
+#get R version
+#sessionInfo()
+```

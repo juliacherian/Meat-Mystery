@@ -1,0 +1,243 @@
+---
+title: "Meat_mystery"
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+date: "2026-11-24"
+---
+
+# Installing requirements
+
+```{r}
+remotes::install_github("evo-palaeo/treesurgeon")
+library(treesurgeon)
+
+install.packages("ape")
+library(ape)
+
+if (!require(ggplot2)) {
+  install.packages("ggplot2")
+}
+
+library(ggplot2)
+
+```
+
+```{r}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+BiocManager::install("msa")
+BiocManager::install("DECIPHER")
+```
+
+# Reading in the data
+
+```{r}
+seqs <- read.dna("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/sequences_by_outlet/all_consolidated.fasta", format = "fasta")
+```
+
+# Performing alignment
+
+```{r}
+library(DECIPHER)
+library(Biostrings)
+library(ape)
+
+# Read FASTA directly as DNAStringSet
+seqs_DNA <- readDNAStringSet(
+  "/Users/juliacherian/Documents/Education/Bristol/meat_mystery/sequences_by_outlet/all_consolidated.fasta"
+)
+
+# Check object class
+class(seqs_DNA)
+
+# Perform multiple sequence alignment
+aligned <- AlignSeqs(seqs_DNA)
+
+# Convert alignment to DNAbin
+seq_alignment <- ape::as.DNAbin(as.matrix(aligned))
+
+# View alignment
+View(seq_alignment)
+```
+
+# Calculating k80 sequences
+
+```{r}
+k80_dist <- dist.dna(
+  seq_alignment,
+  model = "K80"
+)
+
+k80_matrix <- as.matrix(k80_dist)
+```
+
+# Perform PcoA
+
+```{r}
+pcoa_result <- cmdscale(
+  k80_dist,
+  k = 5,
+  eig = TRUE
+)
+```
+
+# Extract the coordinates
+
+```{r}
+pcoa_df <- as.data.frame(pcoa_result$points)
+
+colnames(pcoa_df) <- c("PCoA1", "PCoA2", "PCoA3", "PCoA4", "PCoA5")
+```
+
+# Extract the food outlet from sequence headers
+
+```{r}
+pcoa_df$Sequence <- rownames(pcoa_df)
+
+
+pcoa_df$Outlet <- substring(
+  pcoa_df$Sequence,
+  1,
+  7)
+
+```
+
+# Plot PCoA coloured by food outlet
+
+```{r}
+library(ggplot2)
+
+eig <- pcoa_result$eig
+
+variance <- 100 * eig / sum(eig[eig > 0])
+
+p1 <- ggplot(
+  pcoa_df,
+  aes(x = PCoA1, y = PCoA2, colour = Outlet)
+) +
+  geom_point(size = 2, alpha = 0.8) +
+  labs(
+    x = "PCoA1",
+    y = "PCoA2",
+    title = "PCoA coloured by food outlet"
+  ) + theme_classic()
+
+p1
+
+```
+
+# Plot PCoA coloured by food outlet
+
+```{r}
+library(ggplot2)
+
+eig <- pcoa_result$eig
+
+variance <- 100 * eig / sum(eig[eig > 0])
+
+p1 <- ggplot(
+  pcoa_df,
+  aes(x = PCoA3, y = PCoA4, colour = Outlet)
+) +
+  geom_point(size = 2, alpha = 0.8) +
+  labs(
+    x = "PCoA3",
+    y = "PCoA4",
+    title = "PCoA coloured by food outlet"
+  ) + theme_classic()
+
+p1
+
+```
+
+# Introduction to k means clustering
+
+```{r}
+pcoa_coords <- pcoa_df[, paste0("PCoA", 1:5)]
+km <- kmeans(
+  pcoa_coords,
+  centers = 5,
+  nstart = 25
+)
+pcoa_df$Cluster <- factor(km$cluster)
+
+# At this stage, all 100 sequences are assigned to 3 different clusters
+
+```
+
+# Silhouette analysis to understand number of clusters
+
+```{r}
+# Installing cluster package
+if (!require(cluster)) {
+  install.packages("cluster")
+}
+library(cluster)
+
+# Calculating Euclidean distances in the PcoA space
+pcoa_dist <- dist(pcoa_coords)
+```
+
+# Test different number of clusters
+
+```{r}
+k_values <- 2:10
+mean_silhouette <- numeric(length(k_values))
+for (i in seq_along(k_values)) {
+
+  km_test <- kmeans(
+    pcoa_coords,
+    centers = k_values[i],
+    nstart = 25
+  )
+
+  sil <- silhouette(km_test$cluster, pcoa_dist)
+
+  mean_silhouette[i] <- mean(sil[, "sil_width"])
+}
+
+# Plot the results
+plot(
+  k_values,
+  mean_silhouette,
+  type = "b",
+  pch = 19,
+  xlab = "Number of clusters (k)",
+  ylab = "Mean silhouette width",
+  main = "Choosing the Number of Clusters"
+)
+
+```
+
+# Plot PcoA by inferred sequence group
+
+```{r}
+p2 <- ggplot(
+  pcoa_df,
+  aes(x = PCoA1, y = PCoA2, colour = Cluster)
+) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = "PCoA1",
+    y = "PCoA2",
+    title = "PCoA coloured by sequence group"
+  ) +
+  theme_classic()
+
+p2
+```
+
+# Comparing distribution of these groups with food outlet info
+
+```{r}
+table(
+  pcoa_df$Outlet,
+  pcoa_df$Cluster
+)
+
+View(pcoa_df)
+
+```

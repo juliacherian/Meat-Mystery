@@ -1,0 +1,6 @@
+"0","k80_dist <- dist.dna("
+"0","  msa_alignment,"
+"0","  model = ""K80"""
+"0",")"
+"0",""
+"0","k80_matrix <- as.matrix(k80_dist)"

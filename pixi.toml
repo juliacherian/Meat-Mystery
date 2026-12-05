@@ -1,0 +1,11 @@
+[workspace]
+authors = ["Julia <juliacherian@transistorhou.se>"]
+channels = ["conda-forge", "bioconda"]
+name = "meat_mystery"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+mafft = ">=7.526,<8"

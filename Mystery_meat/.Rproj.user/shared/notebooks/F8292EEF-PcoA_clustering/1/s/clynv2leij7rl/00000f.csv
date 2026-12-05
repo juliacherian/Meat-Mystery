@@ -1,0 +1,7 @@
+"0","library(DECIPHER)"
+"0","library(Biostrings)"
+"0",""
+"0","seq_strings <- sapply(seq_strings, paste0, collapse = """")"
+"2","Error in h(simpleError(msg, call)) : 
+  error in evaluating the argument 'X' in selecting a method for function 'sapply': object 'seq_strings' not found
+"

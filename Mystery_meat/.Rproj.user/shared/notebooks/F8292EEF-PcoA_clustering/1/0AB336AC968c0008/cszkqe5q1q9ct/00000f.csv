@@ -1,0 +1,8 @@
+"0","# Installing cluster package"
+"0","if (!require(cluster)) {"
+"0","  install.packages(""cluster"")"
+"0","}"
+"0","library(cluster)"
+"0",""
+"0","# Calculating Euclidean distances in the PcoA space"
+"0","pcoa_dist <- dist(pcoa_coords)"

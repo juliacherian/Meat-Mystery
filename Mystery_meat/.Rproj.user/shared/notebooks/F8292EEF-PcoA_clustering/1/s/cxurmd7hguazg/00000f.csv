@@ -1,0 +1,1 @@
+"0","seqs <- read.dna(""/Users/juliacherian/Documents/Education/Bristol/meat_mystery/sequences_by_outlet/all_consolidated.fasta"", format = ""fasta"")"

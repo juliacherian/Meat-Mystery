@@ -1,0 +1,168 @@
+---
+title: "Representative_seqs_and_phylogeny"
+output: html_document
+date: "2026-11-30"
+---
+
+# Set working directory
+```{r}
+setwd("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/")
+```
+
+# Installing requirements
+```{r}
+remotes::install_github("evo-palaeo/treesurgeon")
+library(treesurgeon)
+
+install.packages("ape")
+library(ape)
+
+if (!require(ggplot2)) {
+  install.packages("ggplot2")
+}
+
+library(ggplot2)
+
+```
+
+# Installing libraries
+```{r}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+BiocManager::install("msa")
+BiocManager::install("DECIPHER")
+library(ape)
+library(DECIPHER)
+library(Biostrings)
+```
+
+
+# Reading in the data (text format) and aligning
+```{r}
+library(ape)
+library(DECIPHER)
+library(Biostrings)
+
+cluster5 <- read.dna("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/cluster5_sequences.txt", format = "fasta")
+
+# Convert DNAbin to character representation
+cluster5_chars <- as.character(cluster5)
+
+# Join individual nucleotides into continuous sequences
+cluster5_strings <- vapply(
+  cluster5_chars,
+  paste0,
+  collapse = "",
+  FUN.VALUE = character(1)
+)
+
+# Convert to DNAStringSet
+cluster5_DNA <- DNAStringSet(cluster5_strings)
+
+# Preserve sequence names
+names(cluster5_DNA) <- rownames(cluster5)
+
+cluster5_aligned <- AlignSeqs(cluster5_DNA)
+
+cluster5_alignment <- as.DNAbin(as.matrix(cluster5_aligned))
+
+```
+
+# Calculating distances
+```{r}
+k80_dist <- dist.dna(
+  cluster5_alignment,
+  model = "K80"
+)
+
+k80_matrix <- as.matrix(k80_dist)
+
+distances <- rowMeans(k80_matrix)
+
+
+
+# Index of representative sequence
+median_index <- which.min(distances)
+
+View(median_index)
+
+```
+
+# Phylogenetic Tree - DECIPHER
+```{r}
+library(ape)
+library(DECIPHER)
+library(Biostrings)
+
+msa <- read.dna("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/Multiple_sequence_alignment/consolidated_files.txt", format = "fasta")
+
+# Convert DNAbin to character representation
+msa_chars <- as.character(msa)
+
+# Join individual nucleotides into continuous sequences
+msa_strings <- vapply(
+  msa_chars,
+  paste0,
+  collapse = "",
+  FUN.VALUE = character(1)
+)
+
+# Convert to DNAStringSet
+msa_DNA <- DNAStringSet(msa_strings)
+
+# Preserve sequence names
+names(msa_DNA) <- rownames(msa)
+
+msa_aligned <- AlignSeqs(msa_DNA)
+msa_alignment <- as.DNAbin(as.matrix(msa_aligned))
+
+```
+
+# Calculating distances
+```{r}
+k80_dist <- dist.dna(
+  msa_alignment,
+  model = "K80"
+)
+
+k80_matrix <- as.matrix(k80_dist)
+```
+
+# Estimating a tree
+```{r}
+nj_tree <- nj(k80_dist)
+
+plot(nj_tree, cex = 0.6, no.margin = TRUE, type = "unrooted", lab4ut = "axial")
+
+```
+
+# Rooting a tree
+```{r}
+OG <- which(nj_tree$tip.label == "26")
+
+rooted_NJ_tree <- root_node(nj_tree, OG)
+
+plot(rooted_NJ_tree, cex = 1.0, no.margin = TRUE, use.edge.length = F)
+
+```
+
+```{r}
+
+install.packages("rMSA")
+```
+
+# Phylogenetic Tree - MAFFT
+```{r}
+system2("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/.pixi/envs/default/bin/mafft", args = "--version")
+
+sequences <- readDNAStringSet("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/Multiple_sequence_alignment/consolidated_files.txt")
+
+Sequences <- read.dna("/Users/juliacherian/Documents/Education/Bristol/meat_mystery/Multiple_sequence_alignment/consolidated_files.txt", format = "fasta")
+
+
+mafft_alignment <- system2("mafft", args = Sequences, stdout = "/Users/juliacherian/Documents/Education/Bristol/meat_mystery/Multiple_sequence_alignment/mafft_alignment.fasta") 
+
+View(mafft_alignment)
+
+```

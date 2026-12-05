@@ -1,0 +1,6 @@
+"0","OG <- which(nj_tree$tip.label == ""26"")"
+"0",""
+"0","rooted_NJ_tree <- root_node(nj_tree, OG)"
+"0",""
+"0","plot(rooted_NJ_tree, cex = 1.0, no.margin = TRUE, use.edge.length = F)"
+"0",""

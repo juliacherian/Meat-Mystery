@@ -1,0 +1,17 @@
+outlet2_seq031
+outlet2_seq034
+outlet2_seq036
+outlet2_seq053
+outlet4_seq015
+outlet4_seq100
+outlet5_seq017
+outlet5_seq051
+outlet6_seq047
+outlet6_seq099
+outlet7_seq025
+outlet7_seq035
+outlet7_seq046
+outlet7_seq097
+outlet8_seq003
+outlet8_seq027
+outlet8_seq061
